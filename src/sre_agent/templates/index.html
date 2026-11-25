@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>sre-agent</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:system-ui;max-width:900px;margin:2em auto;padding:0 1em;background:#0d1117;color:#e6edf3}
+textarea,input{width:100%;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px;font-family:monospace}
+button{background:#238636;color:#fff;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;font-size:15px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin:12px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;margin-right:6px}
+.v{background:#1a7f37}.p{background:#9e6a03}.u{background:#bc4c00}.r{background:#da3633}
+pre{white-space:pre-wrap;background:#0d1117;padding:12px;border-radius:6px;overflow:auto;max-height:400px}
+.step{color:#8b949e;font-size:13px}
+</style></head><body>
+<h1>🛠 sre-agent — incident investigation</h1>
+<p class="step">Read-only diagnostics → hypothesis testing → verified citations. No remediation executed.</p>
+<div class="card">
+<label>Source</label>
+<select id="src"><option value="text">Free text</option><option value="logs">Logs</option><option value="pod">Pod</option><option value="alert">Alertmanager JSON</option></select>
+<textarea id="payload" rows="8" placeholder="Paste logs, alert JSON, or describe the incident…"></textarea>
+<button onclick="run()">Investigate</button>
+<span id="status" class="step"></span>
+</div>
+<div id="out"></div>
+<script>
+async function run(){
+  const payload=document.getElementById('payload').value;
+  const source=document.getElementById('src').value;
+  if(!payload.trim()){alert('enter input');return}
+  document.getElementById('status').textContent=' submitting…';
+  const r=await fetch('/v1/investigations',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({source,payload})});
+  const j=await r.json();
+  document.getElementById('status').textContent=' run '+j.run_id+' — polling…';
+  poll(j.run_id);
+}
+async function poll(id){
+  const r=await fetch('/v1/investigations/'+id);
+  const j=await r.json();
+  document.getElementById('status').textContent=' status: '+j.status;
+  if(j.status==='done'){
+    const rep=j.report; const el=document.getElementById('out');
+    el.innerHTML='<div class="card"><h2>'+esc(rep.incident.title)+'</h2><h3>Summary</h3><pre>'+esc(rep.summary)+'</pre>'+
+      '<h3>Root causes</h3>'+(rep.root_causes||[]).map(h=>'<div><span class="badge '+cls(h.status)+'">'+h.status+'</span><b>'+esc(h.statement)+'</b><br><small>confidence '+h.confidence.toFixed(2)+' — '+esc(h.mechanism)+'</small></div>').join('')+
+      '<h3>Actions</h3><table style="width:100%;border-collapse:collapse">'+(rep.actions||[]).map(a=>'<tr><td>'+a.bucket+'</td><td>'+a.risk+'</td><td><code>'+esc(a.command)+'</code></td><td>'+esc(a.rationale)+'</td></tr>').join('')+'</table>'+
+      '<h3>Verified citations</h3>'+(rep.claims||[]).filter(c=>c.external).map(c=>'<div><span class="badge '+vcls(c.verification)+'">'+c.verification+'</span> <a href="'+esc(c.external.url)+'" target="_blank">'+esc(c.external.title||c.external.url)+'</a><br><small>'+esc(c.external.passage||'')+'</small></div>').join('')+
+      '<h3>Unknowns</h3><ul>'+(rep.unknowns||[]).map(u=>'<li>'+esc(u)+'</li>').join('')+'</ul>'+
+      '<details><summary>JSON</summary><pre>'+esc(JSON.stringify(rep,null,2))+'</pre></details></div>';
+    return;
+  }
+  if(j.status.startsWith('error')){document.getElementById('status').textContent=j.status;return}
+  setTimeout(()=>poll(id),1500);
+}
+function cls(s){return s==='confirmed'?'v':s==='likely'?'p':s==='refuted'?'r':'u'}
+function vcls(v){return v==='VERIFIED'?'v':v==='PARTIAL'?'p':v==='REJECTED'?'r':'u'}
+function esc(s){return (s||'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+</script></body></html>

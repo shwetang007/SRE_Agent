@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: sre-agent
+    static_configs:
+      - targets: ["agent:8080"]
+  - job_name: sample-app
+    static_configs:
+      - targets: ["sample-app:8080"]

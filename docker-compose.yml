@@ -1,0 +1,51 @@
+name: sre-agent
+
+services:
+  agent:
+    build: .
+    ports: ["8080:8080"]
+    env_file: .env
+    volumes: ["agent-data:/app/data"]
+    depends_on:
+      searxng:
+        condition: service_started
+    profiles: ["core", "demo"]
+
+  searxng:
+    image: searxng/searxng:latest
+    ports: ["8888:8080"]
+    volumes:
+      - ./deploy/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8888/
+    profiles: ["core", "demo"]
+
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["11434:11434"]
+    volumes: ["ollama-data:/root/.ollama"]
+    profiles: ["ollama"]
+
+  # demo profile: prometheus + loki + fault-injectable sample app
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["9090:9090"]
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    profiles: ["demo"]
+
+  loki:
+    image: grafana/loki:latest
+    ports: ["3100:3100"]
+    profiles: ["demo"]
+
+  sample-app:
+    image: mendhak/http-https-echo:latest
+    environment:
+      - HTTP_PORT=8080
+    ports: ["18080:8080"]
+    profiles: ["demo"]
+
+volumes:
+  agent-data:
+  ollama-data:

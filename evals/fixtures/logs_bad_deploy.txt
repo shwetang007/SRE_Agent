@@ -1,0 +1,6 @@
+2026-11-25T08:55:00Z INFO deploy revision 42 -> 43 by ci-bot
+2026-11-25T09:00:12Z ERROR NullPointerException at com.acme.OrderService.charge(OrderService.java:142)
+2026-11-25T09:00:13Z ERROR NullPointerException at com.acme.OrderService.charge(OrderService.java:142)
+2026-11-25T09:00:14Z ERROR NullPointerException at com.acme.OrderService.charge(OrderService.java:142)
+2026-11-25T09:00:15Z WARN retrying payment gateway
+2026-11-25T09:00:16Z ERROR NullPointerException at com.acme.OrderService.charge(OrderService.java:142)

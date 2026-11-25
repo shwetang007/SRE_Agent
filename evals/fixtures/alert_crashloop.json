@@ -1,0 +1,2 @@
+# Sample alertmanager payload
+{"receiver":"sre","status":"firing","commonLabels":{"alertname":"PodCrashLooping","service":"payment","namespace":"prod","severity":"critical","pod":"payment-api-7d9f-x2k"},"commonAnnotations":{"summary":"Pod payment-api-7d9f-x2k is crash looping"},"alerts":[{"startsAt":"2026-11-25T09:00:00Z","endsAt":"2026-11-25T10:00:00Z","labels":{"alertname":"PodCrashLooping"},"annotations":{"summary":"crash loop"}}]}
